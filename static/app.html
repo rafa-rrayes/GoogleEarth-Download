@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapper</title>
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <aside id="panel">
+    <header>
+      <img src="icons/icon-48.png" alt="" width="34" height="34">
+      <div>
+        <h1>Mapper</h1>
+        <p>Real places as 3D models</p>
+      </div>
+    </header>
+
+    <section id="keyCard" class="card" hidden>
+      <h2>Connect Google 3D Tiles</h2>
+      <p>Mapper reads Google's Photorealistic 3D Tiles with your own Google Maps Platform key. One-time setup:</p>
+      <ol>
+        <li>Open <a href="https://console.cloud.google.com/apis/library/tile.googleapis.com" target="_blank" rel="noopener">Map Tiles API</a> in Google Cloud and press <b>Enable</b> (the project needs billing switched on).</li>
+        <li>Create a key under <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Limiting it to the Map Tiles API is fine; leave website restrictions off.</li>
+        <li>Paste it here.</li>
+      </ol>
+      <form id="keyForm" class="row">
+        <input id="keyInput" type="password" placeholder="Google Maps Platform API key" autocomplete="off" spellcheck="false">
+        <button class="btn" type="submit">Save</button>
+      </form>
+      <p class="fine">The key stays in this browser and is only sent to Google. <a href="https://developers.google.com/maps/documentation/tile/usage-and-billing" target="_blank" rel="noopener">Google's pricing</a> applies to your key.</p>
+    </section>
+
+    <section>
+      <form id="searchForm" class="row">
+        <input id="searchInput" type="search" placeholder="Place, coordinates or Maps link" title="Search a place, or paste coordinates or a Google Maps / Earth link" autocomplete="off">
+        <button class="btn" type="submit">Go</button>
+      </form>
+      <ul id="searchResults" hidden></ul>
+    </section>
+
+    <section>
+      <div class="label">Area</div>
+      <div class="segmented" id="shapeType">
+        <button type="button" data-value="rect">Rectangle</button>
+        <button type="button" data-value="circle">Circle</button>
+        <button type="button" data-value="polygon">Polygon</button>
+      </div>
+      <div class="fields" id="rectFields">
+        <label>Width <span><input id="rectWidth" type="number" min="10" step="10"> m</span></label>
+        <label>Length <span><input id="rectHeight" type="number" min="10" step="10"> m</span></label>
+        <label>Rotation <span><input id="rectRotation" type="number" step="1"> °</span></label>
+      </div>
+      <div class="fields" id="circleFields" hidden>
+        <label>Radius <span><input id="circleRadius" type="number" min="5" step="10"> m</span></label>
+      </div>
+      <p class="fine" id="shapeHint"></p>
+      <div class="row between">
+        <span id="areaInfo" class="muted"></span>
+        <button class="link" id="centerSelection" type="button">Bring selection here</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="row between">
+        <div class="label">Detail</div>
+        <span id="lodLabel" class="muted"></span>
+      </div>
+      <input id="lod" type="range" min="0" max="5" step="1">
+      <p class="fine">Each step down is about a quarter of the data.</p>
+    </section>
+
+    <section>
+      <div class="label">Model</div>
+      <label class="check"><input id="optCrop" type="checkbox"> Cut exactly at the outline</label>
+      <label class="check"><input id="optBase" type="checkbox"> Add a solid base (diorama block)</label>
+      <label class="check"><input id="optJoin" type="checkbox"> One single object</label>
+      <div class="fields">
+        <label>Textures
+          <select id="optTextures">
+            <option value="atlas:8192">Combined, 8K pages</option>
+            <option value="atlas:4096">Combined, 4K pages</option>
+            <option value="original">Original, one per tile</option>
+          </select>
+        </label>
+        <label>Texture size
+          <select id="optTexScale">
+            <option value="1">Full</option>
+            <option value="0.5">Half</option>
+            <option value="0.25">Quarter</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="actions">
+      <button class="btn primary" id="captureBtn" type="button">Capture in 3D</button>
+      <div id="progress" hidden>
+        <div class="row between"><span id="progressText"></span><button class="link" id="cancelBtn" type="button">Cancel</button></div>
+        <div class="bar"><div id="progressBar"></div></div>
+      </div>
+      <div id="confirmBox" class="card" hidden>
+        <p id="confirmText"></p>
+        <div class="row">
+          <button class="btn primary" id="confirmYes" type="button">Download them</button>
+          <button class="btn" id="confirmNo" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="errorBox" class="card error" hidden>
+        <p id="errorText"></p>
+        <p class="fine" id="errorDetail"></p>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <div class="label">Ready</div>
+      <dl id="stats"></dl>
+      <div class="row">
+        <button class="btn primary" id="downloadGlb" type="button">Download GLB</button>
+        <button class="btn primary" id="downloadFbx" type="button">Download FBX</button>
+      </div>
+      <p class="fine" id="buildNote"></p>
+      <p class="fine" id="attribution"></p>
+    </section>
+
+    <footer>
+      <button class="link" id="changeKey" type="button">Change API key</button>
+      <details id="debugBox">
+        <summary>Debug log</summary>
+        <pre id="debugLog"></pre>
+        <button class="link" id="copyDebug" type="button">Copy log</button>
+      </details>
+    </footer>
+  </aside>
+
+  <main>
+    <div id="map"></div>
+    <div id="viewer" hidden></div>
+    <div class="overlay top-right">
+      <div class="segmented" id="viewToggle">
+        <button type="button" data-value="map">Map</button>
+        <button type="button" data-value="3d" disabled>3D preview</button>
+      </div>
+    </div>
+    <div class="overlay top-left" id="mapTools">
+      <div class="segmented" id="basemapToggle">
+        <button type="button" data-value="satellite">Satellite</button>
+        <button type="button" data-value="streets">Streets</button>
+      </div>
+    </div>
+    <div class="overlay top-left" id="viewerTools" hidden>
+      <button class="btn" id="resetView" type="button">Reset view</button>
+      <label class="check chip"><input id="wireframe" type="checkbox"> Wireframe</label>
+    </div>
+    <div class="overlay bottom-center" id="viewerHint" hidden>Drag to orbit · right-drag to pan · scroll to zoom</div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

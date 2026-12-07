@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Mapper",
+  "description": "Turn any place on Google's 3D map into a textured GLB or FBX model. Pick an area, choose the detail, download.",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_title": "Open Mapper (on Google Maps or Earth: capture this place)" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "storage"],
+  "host_permissions": ["https://tile.googleapis.com/*", "https://nominatim.openstreetmap.org/*"],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+M" } }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

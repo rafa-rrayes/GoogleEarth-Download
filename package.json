@@ -1,0 +1,40 @@
+{
+  "name": "mapper",
+  "version": "1.0.0",
+  "description": "Chrome extension that turns any place on Google's 3D map into a textured GLB or FBX model.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "rafa rrayes",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rafa-rrayes/mapper.git"
+  },
+  "homepage": "https://github.com/rafa-rrayes/mapper#readme",
+  "bugs": "https://github.com/rafa-rrayes/mapper/issues",
+  "keywords": [
+    "chrome-extension",
+    "3d-tiles",
+    "photorealistic-3d-tiles",
+    "google-maps",
+    "gltf",
+    "glb",
+    "fbx",
+    "blender"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/smoke.mjs",
+    "package": "node build.mjs --minify && rm -f mapper.zip && cd extension && zip -qr ../mapper.zip ."
+  },
+  "devDependencies": {
+    "draco3d": "^1.5.9",
+    "esbuild": "^0.28.2",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "leaflet": "^1.9.4",
+    "three": "^0.187.0"
+  }
+}
